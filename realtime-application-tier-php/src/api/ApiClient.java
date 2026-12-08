@@ -16,7 +16,7 @@ import java.util.Map;
 
 public class ApiClient {
     private static final String BASE_URL =
-        "http://localhost/realtime-application-tier-php/public/api";
+        "http://localhost/www/realtime-application-tier-php/public/api";
 
     private static final Gson GSON = new Gson();
 
@@ -45,8 +45,10 @@ public class ApiClient {
     }
 
     private static JsonElement request(String method, String endpoint, String jsonBody) throws IOException {
-        String cleanEndpoint = endpoint.startsWith("/") ? endpoint : "/" + endpoint;
-        URL url = URI.create(BASE_URL + cleanEndpoint).toURL();
+        String trimmed = endpoint == null ? "" : endpoint.trim();
+        String cleanEndpoint = trimmed.startsWith("/") ? trimmed : "/" + trimmed;
+        String fullUrl = (BASE_URL + cleanEndpoint).replace(" ", "%20");
+        URL url = URI.create(fullUrl).toURL();
 
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod(method);

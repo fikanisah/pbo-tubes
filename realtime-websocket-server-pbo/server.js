@@ -2,11 +2,12 @@ const WebSocket = require('ws');
 const express = require('express');
 const http = require('http');
 
+const PORT = process.env.PORT || 3001;
 const app = express();
 const server = http.createServer(app);
 
 // WebSocket Server murni
-const wss = new WebSocket.Server({ 
+const wss = new WebSocket.Server({
     server,
     path: '/'
 });
@@ -15,8 +16,8 @@ const wss = new WebSocket.Server({
 const clients = new Set();
 
 wss.on('connection', (ws) => {
-    console.log('Client connected. Total:', clients.size + 1);
     clients.add(ws);
+    console.log('Client connected. Total:', clients.size);
 
     ws.on('close', () => {
         clients.delete(ws);
@@ -28,28 +29,43 @@ wss.on('connection', (ws) => {
     });
 });
 
-// Endpoint untuk PHP mengirim notifikasi
-app.use(express.json());
-app.post('/notify', (req, res) => {
-    const { event, data } = req.body;
-
-    const message = JSON.stringify({ event, data });
-
-    // Broadcast ke semua client
+function broadcastToClients(payload) {
+    const message = JSON.stringify(payload);
     let sentCount = 0;
-    clients.forEach((client) => {
+
+    for (const client of clients) {
         if (client.readyState === WebSocket.OPEN) {
             client.send(message);
             sentCount++;
         }
+    }
+
+    return sentCount;
+}
+
+app.use(express.json());
+
+function handleNotify(req, res) {
+    const body = req.body || {};
+    const payload = {
+        event: body.event || 'data:updated',
+        data: body.data !== undefined ? body.data : body,
+        source: body.source || 'php-application-tier',
+        timestamp: body.timestamp || new Date().toISOString()
+    };
+
+    const sentCount = broadcastToClients(payload);
+    res.status(200).json({
+        status: 'ok',
+        broadcastCount: sentCount,
+        payload
     });
+}
 
-    console.log(`Broadcasted "${event}" to ${sentCount} clients`);
-    res.json({ success: true, sentTo: sentCount });
-});
+// Endpoint untuk PHP mengirim notifikasi (/broadcast sesuai Config.php, plus /notify)
+app.post('/broadcast', handleNotify);
+app.post('/notify', handleNotify);
 
-const PORT = 3000;
-server.listen(PORT, () => {
-    console.log(`Pure WebSocket server running on ws://localhost:${PORT}`);
-    console.log(`HTTP notify endpoint: http://localhost:${PORT}/notify`);
+server.listen(PORT, '127.0.0.1', () => {
+    console.log(`WebSocket & Broadcast server berjalan di http://127.0.0.1:${PORT}`);
 });
