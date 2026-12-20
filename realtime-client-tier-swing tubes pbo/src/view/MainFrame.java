@@ -22,7 +22,6 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import view.panels.Dashboard;
-import view.panels.ManajemenUser;
 import view.panels.MasterData;
 import view.panels.Pengaturan;
 import view.panels.Report;
@@ -38,7 +37,6 @@ public class MainFrame extends JFrame {
     private final MasterData masterDataPanel;
     private final Transaksi transaksiPanel;
     private final Report reportPanel;
-    private final ManajemenUser manajemenUserPanel;
     private final Pengaturan pengaturanPanel;
 
     private RealtimeClient realtimeClient;
@@ -60,7 +58,6 @@ public class MainFrame extends JFrame {
         this.masterDataPanel = new MasterData();
         this.transaksiPanel = new Transaksi();
         this.reportPanel = new Report();
-        this.manajemenUserPanel = new ManajemenUser();
         this.pengaturanPanel = new Pengaturan();
 
         Map<String, JPanel> menus = new LinkedHashMap<>();
@@ -68,7 +65,6 @@ public class MainFrame extends JFrame {
         menus.put("Master Data", masterDataPanel);
         menus.put("Transaksi", transaksiPanel);
         menus.put("Report", reportPanel);
-        menus.put("Manajemen User", manajemenUserPanel);
         menus.put("Pengaturan", pengaturanPanel);
 
         JPanel sidebar = createSidebar(menus);
