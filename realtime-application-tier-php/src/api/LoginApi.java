@@ -7,16 +7,11 @@ import java.util.Map;
 
 public class LoginApi {
 
-    public JsonElement login(
-            String username,
-            String password
-    ) throws IOException {
-
+    public JsonElement login(String username, String password) throws IOException {
         Map<String, Object> data = new HashMap<>();
-
         data.put("username", username);
         data.put("password", password);
 
-        return ApiClient.post("api/login.php", data);
+        return ApiClient.post("/login.php", data);
     }
 }

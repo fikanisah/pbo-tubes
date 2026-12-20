@@ -15,8 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 public class ApiClient {
-    private static final String BASE_URL =
-    "http://localhost/pbo-tubes/realtime-application-tier-php/public/";
+    public static final String BASE_URL =
+        "http://localhost/pbo-tubes/realtime-application-tier-php/public/api";
 
     private static final Gson GSON = new Gson();
 

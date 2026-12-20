@@ -1,51 +1,48 @@
 <?php
 
-header('Content-Type: application/json; charset=UTF-8');
+header("Content-Type: application/json; charset=utf-8");
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
 
-require_once __DIR__ . '/../app/controllers/LoginController.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Gunakan metode POST.'
-    ]);
-
+if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
+    http_response_code(200);
     exit;
 }
 
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    echo json_encode([
+        "status" => "error",
+        "message" => "Gunakan metode POST"
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+require_once __DIR__ . "/../../app/controllers/LoginController.php";
+
+$raw = file_get_contents("php://input");
+$data = json_decode($raw ?: "{}", true);
+
+if (!is_array($data)) {
+    $data = $_POST;
+}
+
 try {
-    $data = json_decode(
-        file_get_contents('php://input'),
-        true
-    );
-
-    if (!is_array($data)) {
-        http_response_code(400);
-
-        echo json_encode([
-            'status' => 'error',
-            'message' => 'Data login tidak valid.'
-        ]);
-
-        exit;
-    }
-
     $controller = new LoginController();
-    $result = $controller->login($data);
+    $result = $controller->login($data ?? []);
 
-    if ($result['status'] === 'error') {
+    $status = $result["status"] ?? "error";
+    if ($status !== "success") {
         http_response_code(401);
     }
 
-    echo json_encode($result);
-
+    echo json_encode($result, JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
+    error_log("Login API error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
     http_response_code(500);
-
     echo json_encode([
-        'status' => 'error',
-        'message' => 'Terjadi kesalahan pada server.'
-    ]);
+        "status" => "error",
+        "message" => "Terjadi kesalahan server"
+    ], JSON_UNESCAPED_UNICODE);
 }

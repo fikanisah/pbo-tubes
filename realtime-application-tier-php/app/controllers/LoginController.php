@@ -4,16 +4,15 @@ require_once __DIR__ . '/../models/Login.php';
 
 class LoginController {
 
-    private $loginModel;
+    private Login $loginModel;
 
     public function __construct() {
         $this->loginModel = new Login();
     }
 
-    public function login($data) {
-
-        $username = trim($data['username'] ?? '');
-        $password = $data['password'] ?? '';
+    public function login(array $data): array {
+        $username = trim((string) ($data['username'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
 
         if ($username === '' || $password === '') {
             return [
@@ -22,10 +21,7 @@ class LoginController {
             ];
         }
 
-        $user = $this->loginModel->cekLogin(
-            $username,
-            $password
-        );
+        $user = $this->loginModel->cekLogin($username, $password);
 
         if (!$user) {
             return [

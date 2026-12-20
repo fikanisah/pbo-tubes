@@ -1,13 +1,15 @@
 import com.formdev.flatlaf.FlatLightLaf;
-import controller.LoginController;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import controller.LoginController;
 import view.panels.Login;
 
 public class main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
+            JOptionPane.showMessageDialog(null, "MAIN JAVA BERHASIL DIJALANKAN");
             try {
                 UIManager.setLookAndFeel(new FlatLightLaf());
             } catch (Exception e) {
@@ -24,6 +26,7 @@ public class main {
             loginFrame.setLocationRelativeTo(null);
 
             new LoginController(loginPanel, loginFrame);
+
             loginFrame.setVisible(true);
         });
     }

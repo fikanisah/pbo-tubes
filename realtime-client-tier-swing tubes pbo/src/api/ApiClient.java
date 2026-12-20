@@ -16,9 +16,9 @@ import java.util.Map;
 
 public class ApiClient {
 
-    public static final String BASE_URL =
-            "http://localhost/pbo-tubes/realtime-application-tier-php/public/api";
-
+    private static final String BASE_URL =
+    "http://localhost/www/pbo-tubes/realtime-application-tier-php/public/api";
+    
     private static final Gson GSON = new Gson();
 
     public static JsonElement get(String endpoint) throws IOException {

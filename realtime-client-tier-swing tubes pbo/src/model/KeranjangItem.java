@@ -12,5 +12,9 @@ public class KeranjangItem {
     public MenuProduk getMenu() { return menu; }
     public int getQty() { return qty; }
     public void setQty(int qty) { this.qty = qty; }
-    public int getSubtotal() { return menu.getHargaAktif() * qty; }
+
+    public int getSubtotal() {
+        double harga = (menu != null) ? menu.getHargaAktif() : 0.0;
+        return (int) Math.round(harga * qty);
+    }
 }

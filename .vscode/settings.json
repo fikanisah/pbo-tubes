@@ -1,7 +1,8 @@
 {
   "java.project.sourcePaths": [
     "src",
-    "realtime-client-tier-swing tubes pbo/src"
+    "realtime-client-tier-swing tubes pbo/src",
+    "realtime-application-tier-php/src"
   ],
   "java.project.outputPath": "bin",
   "java.project.referencedLibraries": [

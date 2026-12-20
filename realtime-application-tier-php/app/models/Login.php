@@ -2,39 +2,51 @@
 
 require_once __DIR__ . '/../config/Database.php';
 
-class Login {
+class Login
+{
+    private PDO $pdo;
 
-    private $db;
-
-    public function __construct() {
-        $this->db = Database::connect();
+    public function __construct()
+    {
+        $this->pdo = Database::getConnection();
     }
 
-    public function cekLogin($username, $password) {
+    public function cekLogin(string $username, string $password): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT l.id, l.id_user, l.role, l.username, l.password, u.nama
+             FROM login l
+             LEFT JOIN user u ON u.id = l.id_user
+             WHERE l.username = :username
+             LIMIT 1'
+        );
+        $stmt->execute(['username' => $username]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        $sql = "SELECT id, id_user, role, username, password
-                FROM login
-                WHERE username = :username
-                LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-
-        $stmt->execute([
-            ':username' => $username
-        ]);
-
-        $user = $stmt->fetch();
-
-        if (!$user) {
-            return false;
+        if (!$row) {
+            return null;
         }
 
-        if (!password_verify($password, $user['password'])) {
-            return false;
+        $storedPassword = (string) ($row['password'] ?? '');
+        $info = pathinfo($storedPassword);
+        $isHashed = str_starts_with($storedPassword, '$2y$')
+            || str_starts_with($storedPassword, '$2a$')
+            || str_starts_with($storedPassword, '$argon2');
+
+        $valid = $isHashed
+            ? password_verify($password, $storedPassword)
+            : hash_equals($storedPassword, $password);
+
+        if (!$valid) {
+            return null;
         }
 
-        unset($user['password']);
-
-        return $user;
+        return [
+            'id'       => (int) $row['id'],
+            'id_user'  => (int) $row['id_user'],
+            'username' => (string) $row['username'],
+            'role'     => (string) $row['role'],
+            'nama'     => $row['nama'] ?? (string) $row['username'],
+        ];
     }
 }
