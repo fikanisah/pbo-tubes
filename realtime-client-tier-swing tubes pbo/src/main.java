@@ -1,38 +1,33 @@
-import api.ApiClient;
-import com.google.gson.JsonElement;
 import com.formdev.flatlaf.FlatLightLaf;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import view.MainFrame;
+import controller.LoginController;
+import view.panels.Login;
 
 public class main {
     public static void main(String[] args) {
-
-        // Tes koneksi Java ke PHP API dan MySQL
-        System.out.println("=== TES KONEKSI DATABASE ===");
-
-        try {
-            JsonElement hasil = ApiClient.get("/dashboard");
-
-            System.out.println("KONEKSI BERHASIL!");
-            System.out.println("Data dari database:");
-            System.out.println(hasil.toString());
-
-        } catch (Exception e) {
-            System.out.println("KONEKSI GAGAL!");
-            System.out.println(e.getMessage());
-            e.printStackTrace();
-        }
-
-        // Menjalankan aplikasi Swing
         SwingUtilities.invokeLater(() -> {
+            JOptionPane.showMessageDialog(null, "MAIN JAVA BERHASIL DIJALANKAN");
             try {
                 UIManager.setLookAndFeel(new FlatLightLaf());
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                e.printStackTrace();
             }
 
-            MainFrame frame = new MainFrame();
-            frame.setVisible(true);
+            Login loginPanel = new Login();
+
+            JFrame loginFrame = new JFrame("Login - Oksigen Coffee");
+            loginFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            loginFrame.setContentPane(loginPanel);
+            loginFrame.setSize(500, 550);
+            loginFrame.setResizable(false);
+            loginFrame.setLocationRelativeTo(null);
+
+            new LoginController(loginPanel, loginFrame);
+
+            loginFrame.setVisible(true);
         });
     }
 }
