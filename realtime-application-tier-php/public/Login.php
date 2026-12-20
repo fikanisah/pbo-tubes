@@ -2,7 +2,7 @@
 
 header('Content-Type: application/json; charset=UTF-8');
 
-require_once __DIR__ . '/../../app/controllers/LoginController.php';
+require_once __DIR__ . '/../app/controllers/LoginController.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
