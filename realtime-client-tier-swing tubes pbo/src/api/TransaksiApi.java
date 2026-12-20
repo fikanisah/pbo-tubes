@@ -7,15 +7,14 @@ import java.util.Map;
 public class TransaksiApi {
 
     public JsonElement getAll() throws IOException {
-        return ApiClient.get("/transaksi");
+        return ApiClient.get("/transaksi.php");
     }
 
     public JsonElement getById(int id) throws IOException {
-        return ApiClient.get("/transaksi/" + id);
+        return ApiClient.get("/transaksi.php?id=" + id);
     }
 
-    public JsonElement simpan(Map<String, Object> data)
-            throws IOException {
-        return ApiClient.post("/transaksi", data);
+    public JsonElement simpan(Map<String, Object> data) throws IOException {
+        return ApiClient.post("/transaksi.php", data);
     }
 }

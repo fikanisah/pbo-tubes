@@ -14,12 +14,12 @@ import java.util.Locale;
 
 public class Transaksi extends JPanel {
 
-    private static final String ROUTE_TRANSAKSI = "transaksi";
+    private static final String ROUTE_TRANSAKSI = "/transaksi.php";
 
     private static final String[] CANDIDATE_POST_ROUTES = {
-        "transaksi",
-        "transaksi/store",
-        "transaksi/create"
+        "/transaksi.php",
+        "/transaksi/store.php",
+        "/transaksi/create.php"
     };
 
     private final DefaultTableModel tableModel;
@@ -32,7 +32,7 @@ public class Transaksi extends JPanel {
     private final JButton tambahButton = new JButton("Tambah Transaksi");
     private final JLabel totalLabel = new JLabel("Total Tampil: Rp 0");
 
-    private final NumberFormat rupiahFormat = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+    private final NumberFormat rupiahFormat = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
 
     public Transaksi() {
         setLayout(new BorderLayout(12, 12));
@@ -259,7 +259,8 @@ public class Transaksi extends JPanel {
                             return null;
                         } catch (IOException ex) {
                             lastError = ex;
-                            if (!ex.getMessage().contains("HTTP 404")) {
+                            String msg = ex.getMessage();
+                            if (msg == null || !msg.contains("HTTP 404")) {
                                 throw ex;
                             }
                         }

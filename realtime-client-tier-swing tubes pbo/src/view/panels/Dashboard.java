@@ -17,7 +17,7 @@ public class Dashboard extends JPanel {
     private final JLabel userLabel = new JLabel("Memuat...");
     private final JButton refreshButton = new JButton("Refresh");
 
-    private final NumberFormat rupiahFormat = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+    private final NumberFormat rupiahFormat = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
 
     public Dashboard() {
         setLayout(new BorderLayout(15, 15));
@@ -103,6 +103,11 @@ public class Dashboard extends JPanel {
                 if (hasil.has("summary") && hasil.get("summary").isJsonObject()) {
                     return hasil.getAsJsonObject("summary");
                 }
+                if (hasil.has("total_transaksi_hari_ini") || hasil.has("total_transaksi")
+                        || hasil.has("total_pendapatan_hari_ini") || hasil.has("total_pendapatan")
+                        || hasil.has("total_hidangan") || hasil.has("total_user")) {
+                    return hasil;
+                }
 
                 throw new Exception("Data dashboard tidak ditemukan");
             }
@@ -130,6 +135,8 @@ public class Dashboard extends JPanel {
 
                     if (data.has("total_user") && !data.get("total_user").isJsonNull()) {
                         userLabel.setText(data.get("total_user").getAsString());
+                    } else if (data.has("total_pengguna") && !data.get("total_pengguna").isJsonNull()) {
+                        userLabel.setText(data.get("total_pengguna").getAsString());
                     } else {
                         userLabel.setText("-");
                     }
@@ -137,7 +144,7 @@ public class Dashboard extends JPanel {
                     setEmptyState();
                     JOptionPane.showMessageDialog(
                         Dashboard.this,
-                        "Gagal mengambil data dashboard:\n" + e.getMessage(),
+                        "Gagal mengambil data dashboard:\n" + unwrapMessage(e),
                         "Kesalahan API",
                         JOptionPane.ERROR_MESSAGE
                     );
@@ -153,6 +160,14 @@ public class Dashboard extends JPanel {
         pendapatanLabel.setText(rupiahFormat.format(0));
         hidanganLabel.setText("0");
         userLabel.setText("-");
+    }
+
+    private String unwrapMessage(Throwable t) {
+        Throwable cur = t;
+        while (cur.getCause() != null && (cur.getMessage() == null || cur instanceof java.util.concurrent.ExecutionException)) {
+            cur = cur.getCause();
+        }
+        return cur.getMessage() != null ? cur.getMessage() : cur.toString();
     }
 
     private int getInt(JsonObject obj, String key, int fallback) {

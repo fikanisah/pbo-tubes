@@ -6,6 +6,6 @@ import java.io.IOException;
 public class DashboardApi {
 
     public JsonElement getSummary() throws IOException {
-        return ApiClient.get("/dashboard");
+        return ApiClient.get("/dashboard.php");
     }
 }
