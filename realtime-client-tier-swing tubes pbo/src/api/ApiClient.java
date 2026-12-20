@@ -16,7 +16,7 @@ import java.util.Map;
 
 public class ApiClient {
     private static final String BASE_URL =
-    "http://localhost/pbo-tubes/realtime-application-tier-php/public/";
+    "http://localhost/realtime-application-tier-php/public/";
 
     private static final Gson GSON = new Gson();
 

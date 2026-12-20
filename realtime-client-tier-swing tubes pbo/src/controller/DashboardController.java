@@ -16,8 +16,8 @@ public class DashboardController {
             if (response != null && response.isJsonObject()) {
                 JsonObject hasil = response.getAsJsonObject();
 
-                if (hasil.has("summary")) {
-                    return hasil.getAsJsonObject("summary");
+                if (hasil.has("data")) {
+                    return hasil.getAsJsonObject("data");
                 }
             }
 

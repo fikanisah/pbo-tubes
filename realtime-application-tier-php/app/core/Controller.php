@@ -1,22 +1,39 @@
 <?php
-require_once __DIR__ . '/../config/Config.php';
+
+$configCandidates = [
+    __DIR__ . '/../config/Config.php',
+    __DIR__ . '/../../config/Config.php',
+];
+
+foreach ($configCandidates as $configPath) {
+    if (is_file($configPath)) {
+        require_once $configPath;
+        break;
+    }
+}
 
 class Controller {
     protected function json(array $data, int $statusCode = 200): void {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+
         http_response_code($statusCode);
         header('Content-Type: application/json; charset=utf-8');
         header('Access-Control-Allow-Origin: *');
         header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
         header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
         echo json_encode($data, JSON_UNESCAPED_UNICODE);
         exit;
     }
 
     protected function getJsonInput(): array {
         $raw = file_get_contents('php://input');
-        if (!$raw) {
-            return $_POST ?? [];
+        if ($raw === false || trim($raw) === '') {
+            return is_array($_POST) ? $_POST : [];
         }
+
         $decoded = json_decode($raw, true);
         return is_array($decoded) ? $decoded : [];
     }
@@ -29,13 +46,37 @@ class Controller {
             'timestamp' => date('c'),
         ];
 
-        $ch = curl_init(Config::$WS_BROADCAST_URL);
+        $broadcastUrl = class_exists('Config') && isset(Config::$WS_BROADCAST_URL)
+            ? Config::$WS_BROADCAST_URL
+            : 'http://127.0.0.1:3001/broadcast';
+
+        $timeout = class_exists('Config') && isset(Config::$WS_TIMEOUT)
+            ? (int) Config::$WS_TIMEOUT
+            : 3;
+
+        if (!function_exists('curl_init')) {
+            return [
+                'sent'    => false,
+                'error'   => 'Ekstensi cURL PHP tidak aktif',
+                'payload' => $payload,
+            ];
+        }
+
+        $ch = curl_init($broadcastUrl);
+        if ($ch === false) {
+            return [
+                'sent'    => false,
+                'error'   => 'Gagal menginisialisasi cURL',
+                'payload' => $payload,
+            ];
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
             CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE),
-            CURLOPT_TIMEOUT        => Config::$WS_TIMEOUT,
+            CURLOPT_TIMEOUT        => $timeout,
         ]);
 
         $response = curl_exec($ch);
@@ -43,18 +84,20 @@ class Controller {
         $error    = curl_error($ch);
         curl_close($ch);
 
-        if ($error || $httpCode >= 400) {
+        if ($error !== '' || $httpCode >= 400 || $response === false) {
             return [
                 'sent'    => false,
-                'error'   => $error ?: "HTTP status $httpCode",
+                'error'   => $error !== '' ? $error : "HTTP status $httpCode",
                 'payload' => $payload,
             ];
         }
 
+        $decodedResponse = json_decode($response, true);
+
         return [
             'sent'     => true,
             'httpCode' => $httpCode,
-            'response' => json_decode($response, true) ?? $response,
+            'response' => $decodedResponse ?? $response,
             'payload'  => $payload,
         ];
     }

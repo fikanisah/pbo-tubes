@@ -1,5 +1,6 @@
 package view;
 
+import api.RealtimeClient;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -7,9 +8,10 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
-
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -18,7 +20,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-
+import javax.swing.SwingUtilities;
 import view.panels.Dashboard;
 import view.panels.ManajemenUser;
 import view.panels.MasterData;
@@ -31,6 +33,15 @@ public class MainFrame extends JFrame {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel contentPanel = new JPanel(cardLayout);
     private final Map<String, JButton> navButtons = new LinkedHashMap<>();
+
+    private final Dashboard dashboardPanel;
+    private final MasterData masterDataPanel;
+    private final Transaksi transaksiPanel;
+    private final Report reportPanel;
+    private final ManajemenUser manajemenUserPanel;
+    private final Pengaturan pengaturanPanel;
+
+    private RealtimeClient realtimeClient;
 
     private static final Color SIDEBAR_BG = new Color(30, 41, 59);      // Slate gelap
     private static final Color SIDEBAR_HOVER = new Color(51, 65, 85);   // Hover
@@ -45,14 +56,20 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // Daftarkan panel sesuai urutan yang diminta
+        this.dashboardPanel = new Dashboard();
+        this.masterDataPanel = new MasterData();
+        this.transaksiPanel = new Transaksi();
+        this.reportPanel = new Report();
+        this.manajemenUserPanel = new ManajemenUser();
+        this.pengaturanPanel = new Pengaturan();
+
         Map<String, JPanel> menus = new LinkedHashMap<>();
-        menus.put("Dashboard", new Dashboard());
-        menus.put("Master Data", new MasterData());
-        menus.put("Transaksi", new Transaksi());
-        menus.put("Report", new Report());
-        menus.put("Manajemen User", new ManajemenUser());
-        menus.put("Pengaturan", new Pengaturan());
+        menus.put("Dashboard", dashboardPanel);
+        menus.put("Master Data", masterDataPanel);
+        menus.put("Transaksi", transaksiPanel);
+        menus.put("Report", reportPanel);
+        menus.put("Manajemen User", manajemenUserPanel);
+        menus.put("Pengaturan", pengaturanPanel);
 
         JPanel sidebar = createSidebar(menus);
         for (Map.Entry<String, JPanel> entry : menus.entrySet()) {
@@ -62,8 +79,43 @@ public class MainFrame extends JFrame {
         add(sidebar, BorderLayout.WEST);
         add(contentPanel, BorderLayout.CENTER);
 
-        // Tampilkan menu pertama sebagai default aktif
         selectMenu("Dashboard");
+        initRealtime();
+    }
+
+    private void initRealtime() {
+        realtimeClient = new RealtimeClient((event, rawJson) -> SwingUtilities.invokeLater(() -> {
+            if ("transaksi_baru".equals(event) || "transaksi_updated".equals(event)) {
+                onTransaksiRealtimeEvent(event);
+            }
+        }));
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (realtimeClient != null) {
+                    realtimeClient.disconnect();
+                }
+            }
+        });
+
+        realtimeClient.connect();
+    }
+
+    private void onTransaksiRealtimeEvent(String event) {
+        refreshPanelIfSupported(dashboardPanel);
+        refreshPanelIfSupported(reportPanel);
+        System.out.println("[MainFrame] Event diterima: " + event);
+    }
+
+    private void refreshPanelIfSupported(JPanel panel) {
+        try {
+            panel.getClass().getMethod("refreshData").invoke(panel);
+        } catch (NoSuchMethodException ignored) {
+            // Panel belum punya method refreshData()
+        } catch (Exception ex) {
+            System.err.println("[MainFrame] Gagal refresh " + panel.getClass().getSimpleName() + ": " + ex.getMessage());
+        }
     }
 
     private JPanel createSidebar(Map<String, JPanel> menus) {
@@ -138,6 +190,12 @@ public class MainFrame extends JFrame {
         for (Map.Entry<String, JButton> entry : navButtons.entrySet()) {
             boolean isSelected = entry.getKey().equals(menuName);
             entry.getValue().setBackground(isSelected ? SIDEBAR_ACTIVE : SIDEBAR_BG);
+        }
+
+        if ("Dashboard".equals(menuName)) {
+            refreshPanelIfSupported(dashboardPanel);
+        } else if ("Transaksi".equals(menuName)) {
+            refreshPanelIfSupported(transaksiPanel);
         }
     }
 }
