@@ -19,7 +19,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
-require_once __DIR__ . "/../../app/controllers/LoginController.php";
+require_once dirname(__DIR__) . '/app/controllers/LoginController.php';
 
 $raw = file_get_contents("php://input");
 $data = json_decode($raw ?: "{}", true);

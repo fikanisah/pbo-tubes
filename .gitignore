@@ -1,3 +1,8 @@
 # Java compiled files
 *.class
 out/
+# Build & local artifacts
+realtime-client-tier-swing tubes pbo/bin/
+*.bak
+bin/
+bin/
