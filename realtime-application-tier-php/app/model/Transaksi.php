@@ -1,38 +1,61 @@
 <?php
 
-class Transaksi {
-    public ?int $id = null;
-    public string $no_transaksi = '';
-    public string $metode_bayar = 'tunai';
-    public float $total_bayar = 0.0;
-    public string $status = 'selesai';
-    public ?string $created_at = null;
-    /** @var array<int, array<string, mixed>> */
-    public array $items = [];
+class Transaksi
+{
+    public $id;
+    public $no_transaksi;
+    public $id_user;
+    public $id_kategori_penyajian;
+    public $id_metode_pembayaran;
+    public $total_transaksi;
+    public $total_biaya_layanan;
+    public $total_pajak_restoran;
+    public $total_bayar;
+    public $uang_kembali;
+    public $tanggal;
+    public $waktu;
+    public $items = [];
 
-    public static function fromArray(array $row): self {
-        $t = new self();
-        $t->id = isset($row['id']) ? (int)$row['id'] : null;
-        $t->no_transaksi = (string)($row['no_transaksi'] ?? '');
-        $t->metode_bayar = (string)($row['metode_bayar'] ?? 'tunai');
-        $t->total_bayar = (float)($row['total_bayar'] ?? 0);
-        $t->status = (string)($row['status'] ?? 'selesai');
-        $t->created_at = isset($row['created_at']) ? (string)$row['created_at'] : null;
-        if (isset($row['items']) && is_array($row['items'])) {
-            $t->items = $row['items'];
-        }
-        return $t;
+    public function __construct()
+    {
+        $this->total_transaksi = 0;
+        $this->total_biaya_layanan = 0;
+        $this->total_pajak_restoran = 0;
+        $this->total_bayar = 0;
+        $this->uang_kembali = 0;
     }
 
-    public function toArray(): array {
-        return [
-            'id'           => $this->id,
-            'no_transaksi' => $this->no_transaksi,
-            'metode_bayar' => $this->metode_bayar,
-            'total_bayar'  => $this->total_bayar,
-            'status'       => $this->status,
-            'created_at'   => $this->created_at,
-            'items'        => $this->items,
-        ];
+    public static function fromArray(array $data): self
+    {
+        $trx = new self();
+
+        $trx->id = $data['id'] ?? null;
+        $trx->no_transaksi = $data['no_transaksi'] ?? '';
+        $trx->id_user = $data['id_user'] ?? null;
+
+        $trx->id_kategori_penyajian =
+            $data['id_kategori_penyajian'] ?? null;
+
+        $trx->id_metode_pembayaran =
+            $data['id_metode_pembayaran'] ?? null;
+
+        $trx->total_transaksi =
+            $data['total_transaksi'] ?? 0;
+
+        $trx->total_biaya_layanan =
+            $data['total_biaya_layanan'] ?? 0;
+
+        $trx->total_pajak_restoran =
+            $data['total_pajak_restoran'] ?? 0;
+
+        $trx->total_bayar = $data['total_bayar'] ?? 0;
+        $trx->uang_kembali = $data['uang_kembali'] ?? 0;
+
+        $trx->tanggal = $data['tanggal'] ?? date('Y-m-d');
+        $trx->waktu = $data['waktu'] ?? date('H:i:s');
+
+        $trx->items = $data['items'] ?? [];
+
+        return $trx;
     }
 }
