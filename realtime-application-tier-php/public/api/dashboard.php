@@ -24,11 +24,36 @@ try {
 
     $hidanganCount = (int)$pdo->query("SELECT COUNT(*) FROM hidangan")->fetchColumn();
 
+    $totalStok = 0;
+    try {
+        $totalStok = (int)$pdo->query("SELECT COALESCE(SUM(stok), 0) FROM hidangan")->fetchColumn();
+    } catch (Throwable $ignored) {
+        $totalStok = 0;
+    }
+
+    $riwayat = [];
+    try {
+        $stmt = $pdo->query(
+            "SELECT
+                kode_transaksi AS no_transaksi,
+                metode_pembayaran AS metode,
+                total_bayar AS total
+             FROM transaksi
+             ORDER BY id DESC
+             LIMIT 10"
+        );
+        $riwayat = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+    } catch (Throwable $ignored) {
+        $riwayat = [];
+    }
+
     $payload = [
-        'total_transaksi'         => (int)$trxRow['total_transaksi'],
-        'total_transaksi_masuk'   => (int)$trxRow['total_transaksi'],
-        'total_pendapatan'        => (float)$trxRow['total_pendapatan'],
-        'total_hidangan'          => $hidanganCount,
+        'total_transaksi'       => (int)$trxRow['total_transaksi'],
+        'total_transaksi_masuk' => (int)$trxRow['total_transaksi'],
+        'total_pendapatan'      => (float)$trxRow['total_pendapatan'],
+        'total_hidangan'        => $hidanganCount,
+        'total_stok'            => $totalStok,
+        'riwayat'               => $riwayat,
     ];
 
     echo json_encode([

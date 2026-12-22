@@ -1,6 +1,8 @@
 package view;
 
 import api.RealtimeClient;
+import api.TransaksiApi;
+import controller.TransaksiMvcController;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -39,6 +41,7 @@ public class MainFrame extends JFrame {
     private final Report reportPanel;
     private final Pengaturan pengaturanPanel;
 
+    private TransaksiMvcController transaksiController;
     private RealtimeClient realtimeClient;
 
     private static final Color SIDEBAR_BG = new Color(30, 41, 59);      // Slate gelap
@@ -75,8 +78,27 @@ public class MainFrame extends JFrame {
         add(sidebar, BorderLayout.WEST);
         add(contentPanel, BorderLayout.CENTER);
 
+        initTransaksiController();
         selectMenu("Dashboard");
         initRealtime();
+    }
+
+    private void initTransaksiController() {
+        try {
+            TransaksiApi transaksiApi = new TransaksiApi();
+            this.transaksiController = new TransaksiMvcController(
+                transaksiApi,
+                this.transaksiPanel,
+                () -> {
+                    refreshPanelIfSupported(dashboardPanel);
+                    refreshPanelIfSupported(reportPanel);
+                }
+            );
+            this.transaksiController.attach();
+        } catch (Throwable ex) {
+            System.err.println("[MainFrame] Gagal memasang TransaksiMvcController: " + ex.getMessage());
+            ex.printStackTrace();
+        }
     }
 
     private void initRealtime() {

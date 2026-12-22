@@ -10,10 +10,17 @@ class TransaksiController {
     }
 
     public function index(): void {
-        $this->jsonResponse(200, [
-            'status' => 'ok',
-            'data'   => $this->service->daftarTransaksi(),
-        ]);
+        try {
+            $this->jsonResponse(200, [
+                'status' => 'ok',
+                'data'   => $this->service->daftarTransaksi(),
+            ]);
+        } catch (Throwable $e) {
+            $this->jsonResponse(500, [
+                'status'  => 'error',
+                'message' => $this->isDebugMode() ? $e->getMessage() : 'Gagal memuat transaksi',
+            ]);
+        }
     }
 
     public function store(): void {
@@ -32,12 +39,36 @@ class TransaksiController {
         } catch (Throwable $e) {
             $this->jsonResponse(500, [
                 'status'  => 'error',
-                'message' => Config::$DEBUG_MODE ? $e->getMessage() : 'Gagal menyimpan transaksi',
+                'message' => $this->isDebugMode() ? $e->getMessage() : 'Gagal menyimpan transaksi',
             ]);
         }
     }
 
+    private function isDebugMode(): bool {
+        if (class_exists('Config')) {
+            if (defined('Config::DEBUG_MODE')) {
+                return (bool) Config::DEBUG_MODE;
+            }
+            if (property_exists('Config', 'DEBUG_MODE')) {
+                $ref = new ReflectionProperty('Config', 'DEBUG_MODE');
+                if ($ref->isStatic()) {
+                    return (bool) $ref->getValue();
+                }
+            }
+        }
+
+        $env = getenv('APP_DEBUG');
+        if ($env !== false) {
+            return in_array(strtolower((string) $env), ['1', 'true', 'yes', 'on'], true);
+        }
+
+        return true;
+    }
+
     private function jsonResponse(int $code, array $payload): void {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
         http_response_code($code);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($payload, JSON_UNESCAPED_UNICODE);

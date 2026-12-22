@@ -3,9 +3,11 @@
 require_once __DIR__ . '/../config/Config.php';
 require_once __DIR__ . '/../model/Transaksi.php';
 
+if (!class_exists('Database')) { require_once dirname(__DIR__) . '/config/Database.php'; }
+
 class TransaksiDao
 {
-    private PDO $pdo;
+private PDO $pdo;
 
     public function __construct(?PDO $pdo = null)
     {

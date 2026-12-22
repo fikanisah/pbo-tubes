@@ -14,6 +14,7 @@ class Transaksi
     public $uang_kembali;
     public $tanggal;
     public $waktu;
+    public $status;
     public $items = [];
 
     public function __construct()
@@ -23,6 +24,7 @@ class Transaksi
         $this->total_pajak_restoran = 0;
         $this->total_bayar = 0;
         $this->uang_kembali = 0;
+        $this->status = 'selesai';
     }
 
     public static function fromArray(array $data): self
@@ -53,9 +55,30 @@ class Transaksi
 
         $trx->tanggal = $data['tanggal'] ?? date('Y-m-d');
         $trx->waktu = $data['waktu'] ?? date('H:i:s');
+        $trx->status = $data['status'] ?? 'selesai';
 
         $trx->items = $data['items'] ?? [];
 
         return $trx;
+    }
+
+    public function toArray(): array
+    {
+        return [
+            'id'                     => $this->id,
+            'no_transaksi'           => $this->no_transaksi,
+            'id_user'                => $this->id_user,
+            'id_kategori_penyajian'  => $this->id_kategori_penyajian,
+            'id_metode_pembayaran'   => $this->id_metode_pembayaran,
+            'total_transaksi'        => $this->total_transaksi,
+            'total_biaya_layanan'    => $this->total_biaya_layanan,
+            'total_pajak_restoran'   => $this->total_pajak_restoran,
+            'total_bayar'            => $this->total_bayar,
+            'uang_kembali'           => $this->uang_kembali,
+            'tanggal'                => $this->tanggal,
+            'waktu'                  => $this->waktu,
+            'status'                 => $this->status,
+            'items'                  => $this->items,
+        ];
     }
 }

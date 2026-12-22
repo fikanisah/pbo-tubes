@@ -1,128 +1,166 @@
 <?php
 
-require_once __DIR__ . '/../models/Transaksi.php';
-
-class PosDAO {
+class PosDao
+{
     private PDO $pdo;
 
-    public function __construct(PDO $pdo) {
+    public function __construct(PDO $pdo)
+    {
         $this->pdo = $pdo;
+        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
 
-    public function getAllMenus(): array {
-        $sql = "SELECT id, nama_menu, kategori, harga_normal, harga_promo, aktif
-                FROM menus
-                WHERE aktif = 1
-                ORDER BY id ASC";
-        $stmt = $this->pdo->query($sql);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
+    public function getRingkasanHariIni(): array
+    {
+        $sqlTrans = "SELECT
+                        COUNT(*) AS total_transaksi,
+                        COALESCE(SUM(total), 0) AS total_pendapatan
+                     FROM transaksi
+                     WHERE DATE(created_at) = CURDATE()";
+        $rowTrans = $this->pdo->query($sqlTrans)->fetch(PDO::FETCH_ASSOC) ?: [];
 
-    public function getDashboardSummary(): array {
-        $sql = "SELECT
-                    COUNT(*) AS total_transaksi_masuk,
-                    COALESCE(SUM(total_harga), 0) AS total_pendapatan
-                FROM transaksi
-                WHERE DATE(created_at) = CURDATE()";
-        $stmt = $this->pdo->query($sql);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $totalStok = $this->hitungTotalStok();
 
         return [
-            'total_transaksi_masuk' => (int)($row['total_transaksi_masuk'] ?? 0),
-            'total_pendapatan'        => (int)($row['total_pendapatan'] ?? 0),
+            'total_transaksi'  => (int) ($rowTrans['total_transaksi'] ?? 0),
+            'total_pendapatan' => (float) ($rowTrans['total_pendapatan'] ?? 0),
+            'total_stok'       => $totalStok,
         ];
     }
 
-    public function getTodayTransactions(int $limit = 30): array {
+    public function hitungTotalStok(): int
+    {
+        // Mendukung tabel 'hidangan' maupun 'bahan_baku' jika ada di skema oxygen_coffee_db
+        try {
+            $stmt = $this->pdo->query("SELECT COALESCE(SUM(stok), 0) AS total_stok FROM hidangan");
+            $row  = $stmt->fetch(PDO::FETCH_ASSOC);
+            return (int) ($row['total_stok'] ?? 0);
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
+
+    public function getRiwayatHariIni(int $limit = 50): array
+    {
         $sql = "SELECT
-                    id,
-                    no_transaksi,
-                    DATE_FORMAT(created_at, '%H:%i') AS waktu,
-                    penyajian,
-                    metode_bayar,
-                    subtotal,
-                    biaya_layanan,
-                    pajak_restoran,
-                    total_harga,
-                    uang_bayar,
-                    kembalian
-                FROM transaksi
-                WHERE DATE(created_at) = CURDATE()
-                ORDER BY id DESC
+                    t.id,
+                    t.no_transaksi,
+                    DATE_FORMAT(t.created_at, '%H:%i') AS waktu,
+                    COALESCE(k.nama_kategori, t.penyajian) AS penyajian,
+                    COALESCE(m.nama_metode, t.metode_pembayaran) AS metode,
+                    t.subtotal,
+                    t.biaya_layanan,
+                    t.pajak,
+                    t.total,
+                    t.bayar,
+                    t.kembalian
+                FROM transaksi t
+                LEFT JOIN kategori_penyajian k ON k.id = t.kategori_penyajian_id
+                LEFT JOIN metode_pembayaran m ON m.id = t.metode_pembayaran_id
+                WHERE DATE(t.created_at) = CURDATE()
+                ORDER BY t.created_at DESC
                 LIMIT :limit";
         $stmt = $this->pdo->prepare($sql);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
+
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getTransactionDetail(int $transaksiId): ?array {
-        $stmt = $this->pdo->prepare("SELECT * FROM transaksi WHERE id = :id LIMIT 1");
-        $stmt->execute([':id' => $transaksiId]);
-        $trx = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$trx) {
-            return null;
+    public function getAllHidangan(?string $keyword = null): array
+    {
+        $sql = "SELECT
+                    h.id,
+                    h.nama_hidangan,
+                    COALESCE(kh.nama_kategori, 'Coffee') AS kategori,
+                    h.harga,
+                    h.harga_promo,
+                    h.aktif_promo,
+                    COALESCE(h.stok, 0) AS stok
+                FROM hidangan h
+                LEFT JOIN kategori_hidangan kh ON kh.id = h.kategori_hidangan_id";
+
+        if ($keyword !== null && trim($keyword) !== '') {
+            $sql .= " WHERE h.nama_hidangan LIKE :kw";
+            $stmt = $this->pdo->prepare($sql . " ORDER BY h.nama_hidangan ASC");
+            $stmt->execute([':kw' => '%' . trim($keyword) . '%']);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
 
-        $itemStmt = $this->pdo->prepare(
-            "SELECT nama_menu, harga_satuan, qty, subtotal_item
-             FROM transaksi_detail
-             WHERE transaksi_id = :id"
-        );
-        $itemStmt->execute([':id' => $transaksiId]);
-        $trx['items'] = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
-        return $trx;
+        return $this->pdo->query($sql . " ORDER BY h.nama_hidangan ASC")->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function insertTransaction(Transaksi $trx): int {
+    public function getHidanganById(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id, nama_hidangan, harga, harga_promo, aktif_promo, COALESCE(stok, 0) AS stok
+             FROM hidangan WHERE id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public function insertTransaksi(array $header, array $items): int
+    {
         $this->pdo->beginTransaction();
         try {
             $sql = "INSERT INTO transaksi (
-                        no_transaksi, penyajian, metode_bayar,
-                        subtotal, biaya_layanan, pajak_restoran,
-                        total_harga, uang_bayar, kembalian, created_at
+                        no_transaksi, penyajian, metode_pembayaran,
+                        subtotal, biaya_layanan, pajak, total, bayar, kembalian, created_at
                     ) VALUES (
-                        :no_trx, :penyajian, :metode,
-                        :subtotal, :layanan, :pajak,
-                        :total, :bayar, :kembali, NOW()
+                        :no_transaksi, :penyajian, :metode_pembayaran,
+                        :subtotal, :biaya_layanan, :pajak, :total, :bayar, :kembalian, NOW()
                     )";
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([
-                ':no_trx'    => $trx->noTransaksi,
-                ':penyajian' => $trx->penyajian,
-                ':metode'    => $trx->metodeBayar,
-                ':subtotal'  => $trx->subtotal,
-                ':layanan'   => $trx->biayaLayanan,
-                ':pajak'     => $trx->pajakRestoran,
-                ':total'     => $trx->totalHarga,
-                ':bayar'     => $trx->uangBayar,
-                ':kembali'   => $trx->kembalian,
+                ':no_transaksi'      => $header['no_transaksi'],
+                ':penyajian'         => $header['penyajian'],
+                ':metode_pembayaran' => $header['metode_pembayaran'],
+                ':subtotal'          => $header['subtotal'],
+                ':biaya_layanan'     => $header['biaya_layanan'],
+                ':pajak'             => $header['pajak'],
+                ':total'             => $header['total'],
+                ':bayar'             => $header['bayar'],
+                ':kembalian'         => $header['kembalian'],
             ]);
 
-            $trxId = (int)$this->pdo->lastInsertId();
+            $transaksiId = (int) $this->pdo->lastInsertId();
 
-            $detailStmt = $this->pdo->prepare(
+            $stmtDetail = $this->pdo->prepare(
                 "INSERT INTO transaksi_detail (
-                    transaksi_id, nama_menu, harga_satuan, qty, subtotal_item
-                 ) VALUES (:trx_id, :nama, :harga, :qty, :sub_item)"
+                    transaksi_id, hidangan_id, nama_item, qty, harga_satuan, subtotal
+                 ) VALUES (
+                    :transaksi_id, :hidangan_id, :nama_item, :qty, :harga_satuan, :subtotal
+                 )"
             );
 
-            foreach ($trx->items as $item) {
-                $qty = (int)($item['qty'] ?? 0);
-                $harga = (int)($item['harga_satuan'] ?? 0);
-                $subItem = (int)($item['subtotal_item'] ?? ($harga * $qty));
+            $stmtStok = $this->pdo->prepare(
+                "UPDATE hidangan SET stok = GREATEST(0, COALESCE(stok, 0) - :qty) WHERE id = :id"
+            );
 
-                $detailStmt->execute([
-                    ':trx_id'   => $trxId,
-                    ':nama'     => (string)($item['nama_menu'] ?? ''),
-                    ':harga'    => $harga,
-                    ':qty'      => $qty,
-                    ':sub_item' => $subItem,
+            foreach ($items as $item) {
+                $stmtDetail->execute([
+                    ':transaksi_id' => $transaksiId,
+                    ':hidangan_id'  => $item['hidangan_id'],
+                    ':nama_item'    => $item['nama_item'],
+                    ':qty'          => $item['qty'],
+                    ':harga_satuan' => $item['harga_satuan'],
+                    ':subtotal'     => $item['subtotal'],
                 ]);
+
+                // Kurangi stok secara aman jika kolom stok tersedia
+                try {
+                    $stmtStok->execute([
+                        ':qty' => $item['qty'],
+                        ':id'  => $item['hidangan_id'],
+                    ]);
+                } catch (Throwable $ignored) {
+                }
             }
 
             $this->pdo->commit();
-            return $trxId;
+            return $transaksiId;
         } catch (Throwable $e) {
             $this->pdo->rollBack();
             throw $e;

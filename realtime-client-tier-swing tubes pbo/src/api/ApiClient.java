@@ -17,8 +17,8 @@ import java.util.Map;
 public class ApiClient {
 
     private static final String BASE_URL =
-    "http://localhost/pbo-tubes/realtime-application-tier-php/public/api";
-    
+        "http://localhost/pbo-tubes/realtime-application-tier-php/public/api";
+
     private static final Gson GSON = new Gson();
 
     public static JsonElement get(String endpoint) throws IOException {
@@ -80,13 +80,32 @@ public class ApiClient {
         String responseText = readStream(stream);
 
         if (status < 200 || status >= 300) {
-            throw new IOException("HTTP " + status + " (" + url + "): " + responseText);
+            throw new IOException("HTTP " + status + " (" + url + "): " + cleanErrorText(responseText));
         }
 
         if (responseText == null || responseText.isBlank()) {
             return null;
         }
-        return JsonParser.parseString(responseText);
+
+        // Buang UTF-8 BOM jika ada, lalu cek apakah respons benar-benar JSON
+        String trimmed = responseText.replace("\uFEFF", "").trim();
+        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+            throw new IOException("Respons server bukan JSON (" + url + "): " + cleanErrorText(trimmed));
+        }
+        return JsonParser.parseString(trimmed);
+    }
+
+    private static String cleanErrorText(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String plain = raw.replaceAll("<[^>]+>", " ")
+                          .replace("&quot;", "\"")
+                          .replace("&#039;", "'")
+                          .replace("&amp;", "&")
+                          .replaceAll("\\s+", " ")
+                          .trim();
+        return plain.substring(0, Math.min(plain.length(), 280));
     }
 
     private static String readStream(InputStream stream) throws IOException {
