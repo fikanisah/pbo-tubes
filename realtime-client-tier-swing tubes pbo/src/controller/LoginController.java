@@ -1,3 +1,4 @@
+
 package controller;
 
 import api.LoginApi;
@@ -5,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import javax.swing.JFrame;
 import javax.swing.SwingWorker;
@@ -33,9 +35,11 @@ public class LoginController {
         String password = view.getPassword();
 
         if (username.isEmpty() || password.isEmpty()) {
+
             view.showMessage(
                 "Username dan password wajib diisi."
             );
+
             return;
         }
 
@@ -65,6 +69,7 @@ public class LoginController {
                         view.showMessage(
                             "Respons server tidak valid."
                         );
+
                         return;
                     }
 
@@ -83,43 +88,75 @@ public class LoginController {
                         String usernameLogin = username;
                         String role = "";
 
-                        if (result.has("data")) {
+                        if (result.has("data")
+                                && result.get("data").isJsonObject()) {
+
                             JsonObject user =
                                 result.getAsJsonObject("data");
 
-                            if (user.has("username")) {
+                            if (user.has("username")
+                                    && !user.get("username").isJsonNull()) {
+
                                 usernameLogin =
                                     user.get("username").getAsString();
                             }
 
-                            if (user.has("role")) {
+                            if (user.has("role")
+                                    && !user.get("role").isJsonNull()) {
+
                                 role =
                                     user.get("role").getAsString();
                             }
                         }
 
+                        if (role == null || role.trim().isEmpty()) {
+
+                            view.showMessage(
+                                "Role pengguna tidak ditemukan. "
+                                + "Hubungi administrator."
+                            );
+
+                            return;
+                        }
+
+                        String roleLogin = role.trim()
+                            .toLowerCase(Locale.ROOT);
+
+                        if (!roleLogin.equals("admin")
+                                && !roleLogin.equals("kasir")
+                                && !roleLogin.equals("cashier")) {
+
+                            view.showMessage(
+                                "Role pengguna tidak dikenali: " + role
+                            );
+
+                            return;
+                        }
+
                         view.showMessage(
-                            "Selamat datang, " + usernameLogin +
-                            (role.isEmpty() ? "" : " (" + role + ")")
+                            "Selamat datang, " + usernameLogin
+                            + " (" + roleLogin + ")"
                         );
 
                         loginFrame.dispose();
 
-                        MainFrame mainFrame = new MainFrame();
+                        MainFrame mainFrame = new MainFrame(roleLogin);
+
                         mainFrame.setVisible(true);
 
                     } else {
 
                         view.clearPassword();
+
                         view.showMessage(message);
                     }
 
                 } catch (Exception e) {
 
                     view.showMessage(
-                        "Tidak dapat menghubungi server.\n" +
-                        "Periksa Apache, PHP, dan koneksi database.\n\n" +
-                        e.getMessage()
+                        "Tidak dapat menghubungi server.\n"
+                        + "Periksa Apache, PHP, dan koneksi database.\n\n"
+                        + e.getMessage()
                     );
                 }
             }
