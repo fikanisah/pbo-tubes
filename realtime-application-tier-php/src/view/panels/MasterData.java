@@ -351,6 +351,27 @@ public class MasterData extends JPanel {
         JOptionPane.showMessageDialog(this, msg, "Informasi", JOptionPane.INFORMATION_MESSAGE);
     }
 
+    public void setCategoryOptions(List<String> categories) {
+    String selected = (String) kategoriCombo.getSelectedItem();
+    DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+    model.addElement("Pilih kategori");
+    if (categories != null) {
+        for (String cat : categories) {
+            if (cat != null && !cat.isBlank() && !"Pilih kategori".equals(cat)) {
+                model.addElement(cat);
+            }
+        }
+    }
+    kategoriCombo.setModel(model);
+    if (selected != null) {
+        kategoriCombo.setSelectedItem(selected);
+    }
+}
+
+public MasterDataController getController() {
+    return controller;
+}
+
     private class HargaDasarRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable t, Object val, boolean sel, boolean foc, int r, int c) {

@@ -28,6 +28,7 @@ import view.panels.MasterData;
 import view.panels.Pengaturan;
 import view.panels.Report;
 import view.panels.Transaksi;
+import ws.RealtimeStatusBus;
 
 public class MainFrame extends JFrame {
 
@@ -43,6 +44,7 @@ public class MainFrame extends JFrame {
 
     private TransaksiMvcController transaksiController;
     private RealtimeClient realtimeClient;
+    private JLabel wsStatusLabel;
 
     private static final Color SIDEBAR_BG = new Color(30, 41, 59);      // Slate gelap
     private static final Color SIDEBAR_HOVER = new Color(51, 65, 85);   // Hover
@@ -102,8 +104,26 @@ public class MainFrame extends JFrame {
     }
 
     private void initRealtime() {
-        realtimeClient = new RealtimeClient((event, rawJson) -> SwingUtilities.invokeLater(() -> {
-            if ("transaksi_baru".equals(event) || "transaksi_updated".equals(event)) {
+        RealtimeStatusBus.register(connected -> {
+            if (wsStatusLabel == null) return;
+            wsStatusLabel.setText(connected ? "Realtime: Terhubung" : "Realtime: Terputus");
+            wsStatusLabel.setForeground(connected ? new Color(74, 222, 128) : new Color(248, 113, 113));
+        });
+
+        realtimeClient = new RealtimeClient("ws://127.0.0.1:3001", (event, rawJson) -> SwingUtilities.invokeLater(() -> {
+            if (event == null || event.isBlank()) {
+                return;
+            }
+
+            if (event.startsWith("hidangan:") || "menu_updated".equals(event)) {
+                masterDataPanel.getController().reloadFromRealtime();
+                pengaturanPanel.getController().reloadFromRealtime();
+                refreshPanelIfSupported(dashboardPanel);
+                refreshPanelIfSupported(transaksiPanel);
+            } else if (event.startsWith("kategori:") || "kategori_updated".equals(event)) {
+                pengaturanPanel.getController().reloadFromRealtime();
+                masterDataPanel.getController().syncCategoriesFromApi();
+            } else if ("transaksi_baru".equals(event) || "transaksi_updated".equals(event) || event.startsWith("transaksi:")) {
                 onTransaksiRealtimeEvent(event);
             }
         }));
@@ -164,6 +184,15 @@ public class MainFrame extends JFrame {
             sidebar.add(btn);
             sidebar.add(Box.createVerticalStrut(6));
         }
+
+        sidebar.add(Box.createVerticalGlue());
+
+        wsStatusLabel = new JLabel("Realtime: Terputus");
+        wsStatusLabel.setForeground(new Color(248, 113, 113));
+        wsStatusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        wsStatusLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        wsStatusLabel.setBorder(BorderFactory.createEmptyBorder(8, 10, 0, 10));
+        sidebar.add(wsStatusLabel);
 
         return sidebar;
     }

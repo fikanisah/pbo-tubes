@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../dao/KategoriDao.php';
+require_once __DIR__ . '/WebSocketNotifier.php';
 
 final class KategoriService
 {
@@ -35,7 +36,10 @@ final class KategoriService
         }
 
         $id = $this->dao->create($nama);
-        return ['id' => $id, 'nama' => $nama, 'jumlah_menu' => 0];
+        $created = ['id' => $id, 'nama' => $nama, 'jumlah_menu' => 0];
+
+        WebSocketNotifier::notify('kategori:created', $created);
+        return $created;
     }
 
     public function updateCategory(int $id, array $input): array
@@ -59,11 +63,14 @@ final class KategoriService
         }
 
         $this->dao->update($id, $nama);
-        return [
+        $updated = [
             'id' => $id,
             'nama' => $nama,
             'jumlah_menu' => $this->dao->countMenusByKategoriId($id),
         ];
+
+        WebSocketNotifier::notify('kategori:updated', $updated);
+        return $updated;
     }
 
     public function deleteCategory(int $id): void
@@ -83,5 +90,6 @@ final class KategoriService
         }
 
         $this->dao->delete($id);
+        WebSocketNotifier::notify('kategori:deleted', ['id' => $id]);
     }
 }

@@ -1,41 +1,61 @@
 <?php
 
 require_once __DIR__ . '/../dao/HidanganDao.php';
+require_once __DIR__ . '/WebSocketNotifier.php';
 
-class HidanganService {
+class HidanganService
+{
     private HidanganDao $dao;
 
-    public function __construct(?HidanganDao $dao = null) {
+    public function __construct(?HidanganDao $dao = null)
+    {
         $this->dao = $dao ?? new HidanganDao();
     }
 
-    public function listMenus(): array {
+    public function listMenus(): array
+    {
         return $this->dao->findAll();
     }
 
-    public function createMenu(array $input): array {
+    public function createMenu(array $input): array
+    {
         $payload = $this->validateAndNormalize($input);
         $id = $this->dao->insert($payload);
-        return $this->dao->findById($id) ?? (['id' => $id] + $payload);
+        $menu = $this->dao->findById($id) ?? (['id' => $id] + $payload);
+
+        WebSocketNotifier::notify('hidangan:created', $menu);
+        return $menu;
     }
 
-    public function updateMenu(int $id, array $input): ?array {
+    public function updateMenu(int $id, array $input): ?array
+    {
         if ($id <= 0 || !$this->dao->findById($id)) {
             return null;
         }
         $payload = $this->validateAndNormalize($input);
         $this->dao->update($id, $payload);
-        return $this->dao->findById($id);
+        $menu = $this->dao->findById($id);
+
+        if ($menu !== null) {
+            WebSocketNotifier::notify('hidangan:updated', $menu);
+        }
+        return $menu;
     }
 
-    public function deleteMenu(int $id): bool {
+    public function deleteMenu(int $id): bool
+    {
         if ($id <= 0 || !$this->dao->findById($id)) {
             return false;
         }
-        return $this->dao->delete($id);
+        $deleted = $this->dao->delete($id);
+        if ($deleted) {
+            WebSocketNotifier::notify('hidangan:deleted', ['id' => $id]);
+        }
+        return $deleted;
     }
 
-    private function validateAndNormalize(array $input): array {
+    private function validateAndNormalize(array $input): array
+    {
         $nama = trim((string) ($input['nama'] ?? $input['nama_hidangan'] ?? ''));
         $kategori = trim((string) ($input['kategori'] ?? ''));
         $hargaDasar = (float) ($input['harga_dasar'] ?? 0);

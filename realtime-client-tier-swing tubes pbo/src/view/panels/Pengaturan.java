@@ -63,6 +63,10 @@ public class Pengaturan extends JPanel {
         this.controller.loadCategories();
     }
 
+    public PengaturanController getController() {
+        return controller;
+    }
+
     private JPanel buildHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
@@ -82,15 +86,7 @@ public class Pengaturan extends JPanel {
         titles.add(title);
         titles.add(subtitle);
 
-        JLabel badge = new JLabel("Khusus Admin");
-        badge.setOpaque(true);
-        badge.setBackground(new Color(219, 234, 254));
-        badge.setForeground(new Color(29, 78, 216));
-        badge.setFont(new Font("SansSerif", Font.BOLD, 12));
-        badge.setBorder(new EmptyBorder(6, 12, 6, 12));
-
         header.add(titles, BorderLayout.WEST);
-        header.add(badge, BorderLayout.EAST);
         return header;
     }
 

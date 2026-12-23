@@ -59,6 +59,10 @@ public class PengaturanController {
         }.execute();
     }
 
+    public void reloadFromRealtime() {
+        SwingUtilities.invokeLater(this::loadCategories);
+    }
+
     public void createCategory(String nama) {
         new SwingWorker<Void, Void>() {
             @Override

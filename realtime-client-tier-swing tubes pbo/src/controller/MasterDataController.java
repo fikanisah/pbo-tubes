@@ -16,6 +16,7 @@ import java.util.Map;
 public class MasterDataController {
 
     private static final String ENDPOINT = "/hidangan.php";
+    private static final String KATEGORI_ENDPOINT = "/kategori.php";
     private final MasterData view;
 
     public MasterDataController(MasterData view) {
@@ -59,6 +60,44 @@ public class MasterDataController {
                     view.renderMenus(get());
                 } catch (Exception e) {
                     view.showError("Gagal memuat daftar menu: " + rootMessage(e));
+                }
+            }
+        }.execute();
+    }
+
+    public void reloadFromRealtime() {
+        SwingUtilities.invokeLater(this::loadMenus);
+    }
+
+    public void syncCategoriesFromApi() {
+        new SwingWorker<List<String>, Void>() {
+            @Override
+            protected List<String> doInBackground() throws Exception {
+                JsonElement res = ApiClient.get(KATEGORI_ENDPOINT);
+                List<String> names = new ArrayList<>();
+                if (res != null && res.isJsonObject()) {
+                    JsonObject obj = res.getAsJsonObject();
+                    assertSuccess(obj, "Gagal memuat kategori");
+                    if (obj.has("data") && obj.get("data").isJsonArray()) {
+                        JsonArray arr = obj.getAsJsonArray("data");
+                        for (JsonElement el : arr) {
+                            if (!el.isJsonObject()) continue;
+                            JsonObject row = el.getAsJsonObject();
+                            String nama = str(row, "nama", "");
+                            if (!nama.isBlank()) {
+                                names.add(nama);
+                            }
+                        }
+                    }
+                }
+                return names;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    view.setCategoryOptions(get());
+                } catch (Exception ignored) {
                 }
             }
         }.execute();
