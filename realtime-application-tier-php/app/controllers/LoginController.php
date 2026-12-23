@@ -1,16 +1,18 @@
 <?php
 
-require_once __DIR__ . '/../models/Login.php';
+require_once __DIR__ . '/../service/LoginService.php';
 
-class LoginController {
+class LoginController
+{
+    private LoginService $loginService;
 
-    private Login $loginModel;
-
-    public function __construct() {
-        $this->loginModel = new Login();
+    public function __construct(?LoginService $loginService = null)
+    {
+        $this->loginService = $loginService ?? new LoginService();
     }
 
-    public function login(array $data): array {
+    public function login(array $data): array
+    {
         $username = trim((string) ($data['username'] ?? ''));
         $password = (string) ($data['password'] ?? '');
 
@@ -21,7 +23,7 @@ class LoginController {
             ];
         }
 
-        $user = $this->loginModel->cekLogin($username, $password);
+        $user = $this->loginService->autentikasi($username, $password);
 
         if (!$user) {
             return [

@@ -1,114 +1,34 @@
 <?php
 
-ini_set('display_errors', 0);
-ini_set('log_errors', 1);
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
 header('Content-Type: application/json; charset=utf-8');
 
-require_once __DIR__ . '/../../app/config/Database.php';
-
 try {
-    $pdo = Database::getConnection();
 
-    // Baca data secara bertahap agar lebih hemat memori
-    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+    require_once __DIR__ . '/../../app/service/LaporanService.php';
 
-    $id = $_GET['id'] ?? '';
-    $q = trim($_GET['q'] ?? '');
-    $tanggal = trim($_GET['tanggal'] ?? '');
+    $service = new LaporanService();
 
-    $params = [];
+    $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+    $keyword = trim((string) ($_GET['q'] ?? ''));
+    $tanggal = trim((string) ($_GET['tanggal'] ?? ''));
 
-    // DETAIL STRUK
-    if ($id !== '') {
-
-        $sql = "SELECT
-                    d.qty,
-                    d.harga_jual,
-                    d.sub_total,
-                    h.nama_hidangan
-                FROM transaksi_detail d
-                LEFT JOIN hidangan h
-                    ON h.id = d.id_hidangan
-                WHERE d.id_transaksi = ?";
-
-        $params[] = $id;
-
+    if ($id !== null && $id !== false && $id > 0) {
+        $data = $service->tampilkanDetail($id);
     } else {
-
-        // SEMUA TRANSAKSI
-        $sql = "SELECT
-                    t.id,
-                    t.no_transaksi,
-                    t.tanggal,
-                    t.waktu,
-                    p.keterangan AS penyajian,
-                    m.keterangan AS metode,
-                    t.total_transaksi,
-                    t.total_biaya_layanan,
-                    t.total_pajak_restoran,
-                    t.total_bayar,
-                    t.uang_kembali
-                FROM transaksi t
-                LEFT JOIN kategori_penyajian p
-                    ON p.id = t.id_kategori_penyajian
-                LEFT JOIN metode_pembayaran m
-                    ON m.id = t.id_metode_pembayaran
-                WHERE 1=1";
-
-        // PENCARIAN
-        if ($q !== '') {
-
-            $sql .= " AND (
-                        t.no_transaksi LIKE ?
-                        OR p.keterangan LIKE ?
-                        OR m.keterangan LIKE ?
-                      )";
-
-            $keyword = '%' . $q . '%';
-
-            $params[] = $keyword;
-            $params[] = $keyword;
-            $params[] = $keyword;
-        }
-
-        // FILTER TANGGAL
-        if ($tanggal !== '') {
-            $sql .= " AND t.tanggal = ?";
-            $params[] = $tanggal;
-        }
-
-        $sql .= " ORDER BY
-                    t.tanggal DESC,
-                    t.waktu DESC,
-                    t.id DESC";
+        $data = $service->tampilkanLaporan($keyword, $tanggal);
     }
 
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
-
-    echo '{"success":true,"data":[';
-
-    $first = true;
-
-    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-
-        if (!$first) {
-            echo ',';
-        }
-
-        echo json_encode(
-            $row,
-            JSON_UNESCAPED_UNICODE |
-            JSON_INVALID_UTF8_SUBSTITUTE
-        );
-
-        $first = false;
-    }
-
-    echo ']}';
-
-    $stmt->closeCursor();
+    echo json_encode(
+        [
+            'success' => true,
+            'data' => $data
+        ],
+        JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+    );
 
 } catch (Throwable $e) {
 
@@ -116,6 +36,9 @@ try {
 
     echo json_encode([
         'success' => false,
-        'message' => $e->getMessage()
-    ]);
+        'message' => $e->getMessage(),
+        'file' => $e->getFile(),
+        'line' => $e->getLine()
+    ], JSON_PRETTY_PRINT);
+
 }
