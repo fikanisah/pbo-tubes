@@ -25,7 +25,7 @@ public class Dashboard extends JPanel {
 
     private final JLabel transaksiLabel = Ui.label("...", Font.BOLD, 29, Ui.TEXT);
     private final JLabel pendapatanLabel = Ui.label("...", Font.BOLD, 29, Ui.TEXT);
-    private final JLabel stokLabel = Ui.label("...", Font.BOLD, 29, Ui.TEXT);
+    private final JLabel totalMenuLabel = Ui.label("...", Font.BOLD, 29, Ui.TEXT);
     private final JPanel riwayat = new JPanel();
     private final NumberFormat rupiah = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
     private Runnable onLihatSemuaReport;
@@ -41,13 +41,13 @@ public class Dashboard extends JPanel {
 
         JPanel head = new JPanel(new BorderLayout());
         head.setOpaque(false);
-        head.add(Ui.header("DASHBOARD OKSIGEN COFFEE", "Ringkasan transaksi & stok hari ini"), BorderLayout.WEST);
+        head.add(Ui.header("DASHBOARD OKSIGEN COFFEE", "Ringkasan transaksi & menu hari ini"), BorderLayout.WEST);
 
         JPanel cards = new JPanel(new GridLayout(1, 3, 14, 0));
         cards.setOpaque(false);
         cards.add(stat("Total jumlah transaksi masuk", transaksiLabel));
         cards.add(stat("Total pendapatan (langsung)", pendapatanLabel));
-        cards.add(stat("Total stok", stokLabel));
+        cards.add(stat("Total menu", totalMenuLabel));
 
         JPanel top = new JPanel(new BorderLayout(0, 14));
         top.setOpaque(false);
@@ -91,7 +91,8 @@ public class Dashboard extends JPanel {
         if (s == null) { kosong(); return; }
         transaksiLabel.setText(String.valueOf(s.totalTransaksi));
         pendapatanLabel.setText(rupiah.format(s.totalPendapatan));
-        stokLabel.setText(String.valueOf(s.totalStok));
+        int jumlahMenu = s.totalHidangan > 0 ? s.totalHidangan : s.totalStok;
+        totalMenuLabel.setText(String.valueOf(jumlahMenu));
     }
 
     public void showError(String message) {
@@ -107,7 +108,7 @@ public class Dashboard extends JPanel {
     private void kosong() {
         transaksiLabel.setText("0");
         pendapatanLabel.setText(rupiah.format(0));
-        stokLabel.setText("0");
+        totalMenuLabel.setText("0");
     }
 
     private record Data(JsonObject ringkasan, JsonArray riwayat) {}
@@ -139,7 +140,9 @@ public class Dashboard extends JPanel {
                     Data d = get();
                     transaksiLabel.setText(String.valueOf((long) angka(d.ringkasan(), "total_transaksi_hari_ini", "total_transaksi")));
                     pendapatanLabel.setText(rupiah.format(angka(d.ringkasan(), "total_pendapatan_hari_ini", "total_pendapatan")));
-                    stokLabel.setText(String.valueOf((long) angka(d.ringkasan(), "total_stok", "total_stock")));
+                    totalMenuLabel.setText(String.valueOf((long) angka(
+                        d.ringkasan(), "total_hidangan", "total_menu", "total_stok", "total_stock"
+                    )));
                     populateRiwayat(d.riwayat());
                 } catch (Exception e) {
                     showError("Gagal mengambil data dashboard:\n" + e.getMessage());
@@ -318,15 +321,14 @@ final class Ui {
         grid.repaint();
     }
 
-    /** Membungkus halaman agar bisa di-scroll vertikal dan lebarnya mengikuti jendela. */
     static JScrollPane scroll(JPanel content) {
         class Page extends JPanel implements Scrollable {
             Page() { super(new BorderLayout()); setBackground(BG); add(content, BorderLayout.NORTH); }
-            public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
-            public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 16; }
-            public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return r.height; }
-            public boolean getScrollableTracksViewportWidth() { return true; }
-            public boolean getScrollableTracksViewportHeight() { return false; }
+            @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+            @Override public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 16; }
+            @Override public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return r.height; }
+            @Override public boolean getScrollableTracksViewportWidth() { return true; }
+            @Override public boolean getScrollableTracksViewportHeight() { return false; }
         }
         JScrollPane s = new JScrollPane(new Page());
         s.setBorder(null);
